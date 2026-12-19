@@ -16,7 +16,7 @@ The full training notebook with all outputs, plots, and results is available her
 
 ## Project Overview
 
-Skin cancer is one of the most common cancers worldwide, and early detection significantly improves survival rates. Expert dermatologists are scarce in many regions, and manual examination is slow and prone to variability between clinicians. This project builds an automated deep learning classifier that, given a dermoscopic photograph of a skin lesion, predicts which of seven diagnostic categories it belongs to — with confidence scores for each class.
+Skin cancer is one of the most common cancers worldwide, and early detection significantly improves survival rates. Expert dermatologists are scarce in many regions, and manual examination is slow and prone to variability between clinicians. This project builds an automated deep learning classifier that, given a dermoscopic photograph of a skin lesion, predicts which of seven diagnostic categories it belongs to, with confidence scores for each class.
 
 The system is trained on the HAM10000 dataset using a pretrained ResNet-50 backbone via transfer learning, with weighted cross-entropy loss to handle severe class imbalance, and a two-phase training strategy that first warms up the classification head before fine-tuning the entire network.
 
@@ -38,7 +38,7 @@ Given a dermoscopic JPEG image of a skin lesion (resized to 224×224 for model i
 | `vasc` | Vascular Lesions | Benign |
 
 ### Why This Is Hard
-The core challenge is distinguishing subtle visual differences in texture, colour distribution, border geometry, and structural asymmetry across seven visually similar lesion types. The dataset is severely imbalanced — melanocytic nevi (`nv`) account for 66.9% of all images, while rare classes like dermatofibroma (`df`, 1.1%) and vascular lesions (`vasc`, 1.4%) have very few training examples. Standard cross-entropy loss would cause the model to simply predict `nv` for most inputs. This is a classification problem that demands both hierarchical feature learning and deliberate handling of class imbalance.
+The core challenge is distinguishing subtle visual differences in texture, colour distribution, border geometry, and structural asymmetry across seven visually similar lesion types. The dataset is severely imbalanced - melanocytic nevi (`nv`) account for 66.9% of all images, while rare classes like dermatofibroma (`df`, 1.1%) and vascular lesions (`vasc`, 1.4%) have very few training examples. Standard cross-entropy loss would cause the model to simply predict `nv` for most inputs. This is a classification problem that demands both hierarchical feature learning and deliberate handling of class imbalance.
 
 ---
 
@@ -66,7 +66,7 @@ Images are fully annotated dermoscopic photographs, with ground truth confirmed 
 ## Data Pipeline
 
 ### Lesion-Level Deduplication
-Some lesions in HAM10000 have multiple images taken from different angles or zoom levels. A naive image-level split would allow the same lesion to appear in both training and test sets, causing data leakage and inflated test accuracy. To prevent this, the split is performed at the **lesion level** — all images of a given lesion go to the same split.
+Some lesions in HAM10000 have multiple images taken from different angles or zoom levels. A naive image-level split would allow the same lesion to appear in both training and test sets, causing data leakage and inflated test accuracy. To prevent this, the split is performed at the **lesion level** all images of a given lesion go to the same split.
 
 ```
 Unique lesions: 7,470
@@ -97,7 +97,7 @@ ToTensor
 Normalize(ImageNet mean/std)
 ```
 
-Unlike brain MRI scans, dermoscopic images have no anatomical orientation — the camera can be placed at any angle. Both horizontal and vertical flips are therefore valid augmentations here. Colour jitter simulates variation in lighting conditions and dermoscope hardware across clinical settings.
+Unlike brain MRI scans, dermoscopic images have no anatomical orientation, the camera can be placed at any angle. Both horizontal and vertical flips are therefore valid augmentations here. Colour jitter simulates variation in lighting conditions and dermoscope hardware across clinical settings.
 
 **Evaluation transforms (no augmentation):**
 ```
@@ -201,7 +201,7 @@ The head learns to map ImageNet features to skin lesion categories. By epoch 10 
 - Lower learning rate: Adam, lr = 1e-4 to preserve pretrained features
 - Same loss function and scheduler
 
-The backbone can now adapt its higher-level feature detectors to the specific visual characteristics of dermoscopic images — texture patterns, colour gradients, and border irregularities that differ from the natural images it was trained on.
+The backbone can now adapt its higher-level feature detectors to the specific visual characteristics of dermoscopic images - texture patterns, colour gradients, and border irregularities that differ from the natural images it was trained on.
 
 ---
 
@@ -240,37 +240,37 @@ The backbone can now adapt its higher-level feature detectors to the specific vi
 **Phase 1 (frozen backbone):**
 - Started at val accuracy 0.428 (epoch 1)
 - Best val accuracy by end of Phase 1: **0.547** (epoch 3)
-- Val macro F1 peaked at 0.350 — the head learned basic discrimination but struggled with rare classes
+- Val macro F1 peaked at 0.350 the head learned basic discrimination but struggled with rare classes
 
 **Phase 2 (full fine-tuning):**
 - Immediately improved: val accuracy jumped to 0.590 by epoch 2
 - Continued improving to **0.728** at epoch 11
 - Train accuracy reached 0.715 by final epoch
-- The gap between train (0.715) and best val (0.728) is healthy — no severe overfitting
+- The gap between train (0.715) and best val (0.728) is healthy, no severe overfitting
 
 ### Per-Class Results
 
 | Class | Precision | Recall | F1-Score | Support | Analysis |
 |-------|-----------|--------|----------|---------|---------|
-| akiec | 0.32 | 0.72 | **0.44** | 46 | Low precision — model over-predicts this class. Visually similar to bkl and mel |
+| akiec | 0.32 | 0.72 | **0.44** | 46 | Low precision - model over-predicts this class. Visually similar to bkl and mel |
 | bcc | 0.57 | 0.72 | **0.63** | 71 | Reasonable performance. Distinct vascular patterns help discrimination |
 | bkl | 0.66 | 0.52 | **0.58** | 168 | Good precision but misses ~half the true cases. Visually overlaps with nv and mel |
-| df | 0.83 | 0.50 | **0.63** | 20 | High precision but low recall — model is conservative about predicting df |
+| df | 0.83 | 0.50 | **0.63** | 20 | High precision but low recall - model is conservative about predicting df |
 | mel | 0.41 | 0.61 | **0.49** | 165 | Most clinically important class. Low precision means many false alarms |
-| nv | 0.95 | 0.82 | **0.88** | 992 | Strongest class — dominant training signal despite weighting |
-| vasc | 0.53 | 1.00 | **0.69** | 19 | Perfect recall — model catches every vasc case, but with false positives |
+| nv | 0.95 | 0.82 | **0.88** | 992 | Strongest class - dominant training signal despite weighting |
+| vasc | 0.53 | 1.00 | **0.69** | 19 | Perfect recall - model catches every vasc case, but with false positives |
 
 ### Key Observations
 
-**`nv` dominates performance.** Despite class weighting, `nv` is so overrepresented (66.9% of data, 992 of 1481 test images) that the model has learned its features extremely well — F1 of 0.88 vs 0.49 for `mel`.
+**`nv` dominates performance.** Despite class weighting, `nv` is so overrepresented (66.9% of data, 992 of 1481 test images) that the model has learned its features extremely well F1 of 0.88 vs 0.49 for `mel`.
 
-**`vasc` achieves perfect recall (1.00)** — every vascular lesion in the test set was correctly identified. This is partly because vascular lesions have highly distinctive red/pink colour patterns that stand out from other lesion types even to an untrained eye. The weighted loss gives `vasc` a high penalty weight (0.3049) which pushes the model to be aggressive about predicting it.
+**`vasc` achieves perfect recall (1.00)** - every vascular lesion in the test set was correctly identified. This is partly because vascular lesions have highly distinctive red/pink colour patterns that stand out from other lesion types even to an untrained eye. The weighted loss gives `vasc` a high penalty weight (0.3049) which pushes the model to be aggressive about predicting it.
 
-**`mel` (melanoma) is the most clinically critical class and also one of the weakest** — F1 of 0.49, precision of 0.41. This means the model produces many false positives for melanoma (other lesions incorrectly flagged as melanoma) and misses ~39% of true melanoma cases. In a clinical context this would need to be addressed — high recall for melanoma is essential even at the cost of precision.
+**`mel` (melanoma) is the most clinically critical class and also one of the weakest** - F1 of 0.49, precision of 0.41. This means the model produces many false positives for melanoma (other lesions incorrectly flagged as melanoma) and misses ~39% of true melanoma cases. In a clinical context this would need to be addressed - high recall for melanoma is essential even at the cost of precision.
 
 **`akiec` has the lowest F1 (0.44)** with precision of only 0.32. The model over-predicts akiec — many non-akiec lesions get classified as akiec. This is expected: actinic keratosis is a pre-cancerous condition that visually overlaps significantly with both benign keratosis (`bkl`) and early melanoma (`mel`).
 
-**`df` has the highest precision (0.83)** but low recall (0.50) — the model is very confident when it predicts dermatofibroma but misses half the true cases, likely classifying them as `nv` or `bkl`. With only 76 training examples, `df` is data-limited.
+**`df` has the highest precision (0.83)** but low recall (0.50) - the model is very confident when it predicts dermatofibroma but misses half the true cases, likely classifying them as `nv` or `bkl`. With only 76 training examples, `df` is data-limited.
 
 ### Why Macro F1 (0.62) Is More Meaningful Than Accuracy (75.29%)
 A naive classifier that always predicts `nv` would achieve ~67% accuracy while being completely useless for clinical purposes. The macro F1 of 0.62, which averages F1 equally across all 7 classes regardless of frequency, is a more honest measure of the model's ability to handle the full diagnostic range.
@@ -308,17 +308,17 @@ project_gourav_kumawat/
 
 ## File Descriptions
 
-**`config.py`** — Single source of truth for all hyperparameters: dataset paths, class names, image dimensions (224×224×3), batch size (32), learning rates for both phases (1e-3 and 1e-4), dropout (0.5), hidden units (512), split ratios, random seed, and ImageNet normalisation statistics. All other files import from here.
+**`config.py`** - Single source of truth for all hyperparameters: dataset paths, class names, image dimensions (224×224×3), batch size (32), learning rates for both phases (1e-3 and 1e-4), dropout (0.5), hidden units (512), split ratios, random seed, and ImageNet normalisation statistics. All other files import from here.
 
-**`dataset.py`** — Contains the `SkinLesionDataset` PyTorch Dataset class, the `get_image_path()` function that searches both image part folders, lesion-level deduplication logic, stratified 70/15/15 splitting, train and eval transform pipelines, and `build_dataloaders()` which constructs all three DataLoaders. `the_dataloader` is aliased at the bottom for the interface.
+**`dataset.py`** - Contains the `SkinLesionDataset` PyTorch Dataset class, the `get_image_path()` function that searches both image part folders, lesion-level deduplication logic, stratified 70/15/15 splitting, train and eval transform pipelines, and `build_dataloaders()` which constructs all three DataLoaders. `the_dataloader` is aliased at the bottom for the interface.
 
-**`model.py`** — Defines `SkinLesionClassifier`, which loads the pretrained ResNet50 backbone, freezes all parameters, and replaces the final FC layer with a custom 2-layer head (Linear → ReLU → Dropout → Linear) outputting 7 class logits. `get_model()` instantiates and moves to device.
+**`model.py`** - Defines `SkinLesionClassifier`, which loads the pretrained ResNet50 backbone, freezes all parameters, and replaces the final FC layer with a custom 2-layer head (Linear → ReLU → Dropout → Linear) outputting 7 class logits. `get_model()` instantiates and moves to device.
 
-**`train.py`** — Contains `train_skin_lesion_model()` which runs a generic training loop for any number of epochs, saving a checkpoint every epoch and the best model by validation accuracy. Also contains `run_two_phase_training()` which orchestrates the full Phase 1 + Phase 2 sequence with correct optimizer setup for each phase, and `compute_class_weights()` for inverse-frequency weighting.
+**`train.py`** - Contains `train_skin_lesion_model()` which runs a generic training loop for any number of epochs, saving a checkpoint every epoch and the best model by validation accuracy. Also contains `run_two_phase_training()` which orchestrates the full Phase 1 + Phase 2 sequence with correct optimizer setup for each phase, and `compute_class_weights()` for inverse-frequency weighting.
 
-**`predict.py`** — Contains `classify_skin_lesions(list_of_img_paths)` which loads the saved weights and returns predicted class, confidence percentage, and full 7-class probability breakdown for each image path. Also contains `batch_inference_to_csv()` which saves predictions to a CSV file matching the batch inference output described in the proposal.
+**`predict.py`** - Contains `classify_skin_lesions(list_of_img_paths)` which loads the saved weights and returns predicted class, confidence percentage, and full 7-class probability breakdown for each image path. Also contains `batch_inference_to_csv()` which saves predictions to a CSV file matching the batch inference output described in the proposal.
 
-**`interface.py`** — Re-exports all key components under standardised names for programmatic evaluation by the grader: `TheModel`, `the_trainer`, `the_predictor`, `TheDataset`, `the_dataloader`, `the_batch_size`, `total_epochs`.
+**`interface.py`** - Re-exports all key components under standardised names for programmatic evaluation by the grader: `TheModel`, `the_trainer`, `the_predictor`, `TheDataset`, `the_dataloader`, `the_batch_size`, `total_epochs`.
 
 ---
 
@@ -341,9 +341,9 @@ for r in results:
 
 ## Potential Improvements
 
-1. **EfficientNet-B4 or Vision Transformer** — more powerful backbones designed for fine-grained visual classification
-2. **Oversampling rare classes** — augment `df` and `vasc` with synthetic examples using SMOTE or GAN-based generation
-3. **Test-Time Augmentation (TTA)** — average predictions across multiple augmented views of each test image, typically adding 1-3% accuracy
-4. **Grad-CAM visualisations** — highlight which regions of the dermoscopic image drive the prediction, making the model interpretable for clinical use
-5. **Ensemble of multiple models** — combining ResNet50, EfficientNet, and DenseNet predictions
-6. **Higher recall for melanoma** — use a lower classification threshold for `mel` to prioritise catching all melanoma cases even at the cost of false positives
+1. **EfficientNet-B4 or Vision Transformer** - more powerful backbones designed for fine-grained visual classification
+2. **Oversampling rare classes** - augment `df` and `vasc` with synthetic examples using SMOTE or GAN-based generation
+3. **Test-Time Augmentation (TTA)** - average predictions across multiple augmented views of each test image, typically adding 1-3% accuracy
+4. **Grad-CAM visualisations** - highlight which regions of the dermoscopic image drive the prediction, making the model interpretable for clinical use
+5. **Ensemble of multiple models** - combining ResNet50, EfficientNet, and DenseNet predictions
+6. **Higher recall for melanoma** - use a lower classification threshold for `mel` to prioritise catching all melanoma cases even at the cost of false positives
