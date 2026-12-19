@@ -187,7 +187,7 @@ Output: (batch, 7) logits → Softmax → class probabilities
 ### Why Two Phases?
 When you unfreeze a pretrained backbone immediately, the random weights in the new classification head produce large, noisy gradients that can destroy the carefully learned ImageNet features in the backbone. The two-phase approach solves this by first stabilising the head before exposing the backbone to gradient updates.
 
-### Phase 1 — Head Warmup (10 epochs)
+### Phase 1 - Head Warmup (10 epochs)
 - Backbone fully frozen (23.5M parameters fixed)
 - Only the 1M-parameter classification head is trained
 - Optimizer: Adam, lr = 1e-3, weight_decay = 1e-4
@@ -196,7 +196,7 @@ When you unfreeze a pretrained backbone immediately, the random weights in the n
 
 The head learns to map ImageNet features to skin lesion categories. By epoch 10 the head is stable enough that unfreezing the backbone won't cause catastrophic interference.
 
-### Phase 2 — Full Fine-Tuning (15 epochs)
+### Phase 2 - Full Fine-Tuning (15 epochs)
 - All layers unfrozen (24.5M parameters trainable)
 - Lower learning rate: Adam, lr = 1e-4 to preserve pretrained features
 - Same loss function and scheduler
